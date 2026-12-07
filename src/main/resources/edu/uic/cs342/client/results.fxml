@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.uic.cs342.client.ResultsController"
+      alignment="TOP_CENTER">
+    <HBox styleClass="bar" alignment="CENTER">
+        <HBox styleClass="bar-side"/>
+        <HBox styleClass="bar-center" alignment="CENTER">
+            <Label text="Round Complete" styleClass="heading"/>
+        </HBox>
+        <HBox styleClass="bar-side" alignment="CENTER_RIGHT">
+            <Label text="Connected"/>
+        </HBox>
+    </HBox>
+    <VBox styleClass="table" alignment="CENTER">
+        <Label text="DEALER" styleClass="felt-text"/>
+        <HBox fx:id="dealerCards" styleClass="cards" alignment="CENTER"/>
+        <HBox styleClass="row" alignment="CENTER">
+            <Label fx:id="dealerLabel" styleClass="felt-text"/>
+            <Label fx:id="qualifyLabel" styleClass="badge"/>
+        </HBox>
+        <HBox alignment="CENTER">
+            <VBox styleClass="seat" alignment="CENTER">
+                <Label fx:id="handLabel" styleClass="badge"/>
+                <HBox fx:id="cards" styleClass="cards" alignment="CENTER"/>
+            </VBox>
+            <VBox styleClass="center" alignment="CENTER">
+                <Label fx:id="messageLabel" styleClass="felt-text"/>
+                <Button fx:id="newRoundButton" text="New Round" styleClass="primary" onAction="#handleNewRound"/>
+                <Button text="Disconnect" onAction="#handleDisconnect"/>
+            </VBox>
+        </HBox>
+    </VBox>
+    <HBox styleClass="panels" alignment="CENTER">
+        <VBox styleClass="panel">
+            <HBox styleClass="row" alignment="CENTER_LEFT">
+                <Label fx:id="nameLabel" styleClass="heading"/>
+                <Label fx:id="outcomeLabel" styleClass="badge"/>
+                <Label fx:id="totalLabel" styleClass="heading"/>
+            </HBox>
+            <Label fx:id="detailLabel"/>
+            <Label fx:id="roundLabel" styleClass="heading"/>
+        </VBox>
+    </HBox>
+</VBox>

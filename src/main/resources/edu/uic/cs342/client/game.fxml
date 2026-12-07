@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.uic.cs342.client.GameController"
+      alignment="TOP_CENTER">
+    <HBox styleClass="bar" alignment="CENTER">
+        <HBox styleClass="bar-side" alignment="CENTER_LEFT">
+            <Button text="&lt; Disconnect" onAction="#handleDisconnect"/>
+        </HBox>
+        <HBox styleClass="bar-center" alignment="CENTER">
+            <Label fx:id="phaseLabel" styleClass="heading"/>
+        </HBox>
+        <HBox styleClass="bar-side" alignment="CENTER_RIGHT">
+            <Label text="Connected"/>
+        </HBox>
+    </HBox>
+    <VBox styleClass="table" alignment="CENTER">
+        <Label text="DEALER" styleClass="felt-text"/>
+        <HBox styleClass="cards" alignment="CENTER">
+            <Label text="?" styleClass="card,card-back"/>
+            <Label text="?" styleClass="card,card-back"/>
+            <Label text="?" styleClass="card,card-back"/>
+        </HBox>
+        <HBox alignment="CENTER">
+            <VBox styleClass="seat" alignment="CENTER">
+                <HBox styleClass="row" alignment="CENTER">
+                    <Label fx:id="anteChip" styleClass="chip"/>
+                    <Label fx:id="pairPlusChip" styleClass="chip"/>
+                    <Label fx:id="playChip" styleClass="chip"/>
+                </HBox>
+                <HBox fx:id="cards" styleClass="cards" alignment="CENTER"/>
+            </VBox>
+            <VBox styleClass="center" alignment="CENTER">
+                <Label fx:id="messageLabel" styleClass="felt-text"/>
+                <Button fx:id="actionButton" styleClass="primary" onAction="#handleAction"/>
+            </VBox>
+        </HBox>
+    </VBox>
+    <HBox styleClass="panels" alignment="CENTER">
+        <VBox styleClass="panel">
+            <HBox styleClass="row" alignment="CENTER_LEFT">
+                <Label fx:id="nameLabel" styleClass="heading"/>
+                <Label fx:id="badgeLabel" styleClass="badge"/>
+                <Label fx:id="winningsLabel"/>
+            </HBox>
+            <HBox styleClass="row" alignment="CENTER_LEFT">
+                <Label text="ANTE"/>
+                <TextField fx:id="anteField" text="5"/>
+                <Label text="PAIR PLUS"/>
+                <TextField fx:id="pairPlusField" promptText="none"/>
+                <Label text="5 to 25 dollars"/>
+            </HBox>
+            <Label fx:id="infoLabel"/>
+            <HBox styleClass="row">
+                <Button fx:id="playButton" text="Play" styleClass="primary" onAction="#handlePlay"/>
+                <Button fx:id="foldButton" text="Fold" onAction="#handleFold"/>
+            </HBox>
+        </VBox>
+    </HBox>
+</VBox>

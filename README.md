@@ -1,69 +1,91 @@
-# Three Card Poker
+# CS 342 Project 3: Networked Three Card Poker
 
-CS 342 Project 2 by Ethan Luu and Angelo Landiza.
+## Build and run
 
-Contributions:
+Requires JDK 25 and Maven 3.9+.
 
-	Ethan: UI/UX design, styling, and implementation
+Server:
 
-	Angelo: Buisness/game logic and code architecture/design
+```bash
+mvn clean compile exec:java -Dexec.mainClass=edu.uic.cs342.server.ServerApp
+```
 
-## Run
+Client (one terminal per player):
 
-- Run: mvn clean javafx:run
-- Test: mvn test
+```bash
+mvn compile exec:java -Dexec.mainClass=edu.uic.cs342.client.ClientApp
+```
 
-## Components
+Tests:
 
-- model (Card, Deck, Dealer, Player): the cards, the deck, dealing, and each player's hand, wagers and winnings.
-- game.ThreeCardLogic: hand evaluation, hand comparison and Pair Plus payouts.
-- game.GameService: runs a round: bets, deal, Play or Fold, dealer reveal, results, next round.
-- controller: one controller per FXML screen; handles events and updates the interface.
-- Main: switches screens, opens the rules window, switches the theme.
+```bash
+mvn test
+```
 
-## Screens
+## Communication protocol
 
-- Welcome: start the game, read the rules, switch theme, exit.
-- Game Play: place bets, see your cards, then Play or Fold.
-- Results: hands, winner, wager results and updated totals; play again or return to the menu.
+Text over TCP in UTF-8. One message per line. Fields are separated by `|`.
 
-## Animations
+| Client message | Meaning |
+| --- | --- |
+| `JOIN\|name` | Join with a player name. Must be the first message. |
+| `BET\|ante\|pairPlus` | Place the Ante ($5 to $25) and Pair Plus ($5 to $25, or 0 for none) and deal. |
+| `PLAY` | Place the Play wager (equal to the Ante). |
+| `FOLD` | Fold the hand. |
+| `NEW_ROUND` | Start another round. |
+| `QUIT` | Disconnect. |
 
-- Cards slide to each player: shows the deal.
-- Dealer cards flip: shows the reveal.
-- Winner's total pulses: points to the payout.
-- Screens fade in: shows the screen changed.
+| Server message | Meaning |
+| --- | --- |
+| `WELCOME\|id` | Assigned client identifier. |
+| `CARDS\|c1 c2 c3` | The player's three cards, for example `K♠ K♦ 4♣`. |
+| `STATE\|phase\|ante\|pairPlus\|play\|winnings\|message` | Game state. `phase` is `BETTING`, `DECIDING` or `RESOLVED`. `winnings` is cumulative. |
+| `RESULT\|dealerCards\|dealerHand\|dealerQualifies\|playerHand\|outcome\|anteResult\|playResult\|pairPlusResult\|roundTotal` | Round outcome. `outcome` is `WIN`, `LOSE`, `PUSH` or `FOLDED`. `dealerQualifies` is `true` or `false`. |
+| `ERROR\|message` | The request was malformed or not allowed. The game state does not change. |
+| `GOODBYE` | Confirms `QUIT`. The server then closes the connection. |
 
-## Changes from Part 1 testing
+The server replies to `JOIN` with `WELCOME` and `STATE`, to `BET` with `CARDS` and `STATE`, to `PLAY` and `FOLD` with `RESULT` and `STATE`, and to `NEW_ROUND` with `STATE`.
 
-- Larger, clearer cards with red hearts and diamonds.
-- Rules button on the game and results screens.
+## UML class diagrams
 
-## Design questions
+![Server UML class diagram](docs/uml-server.png)
 
-**1. Why did you separate game logic from the FXML controllers?**
+![Client UML class diagram](docs/uml-client.png)
 
-It allows for junit testing without opening a window, and lets us change a screen without any risk of breaking a payout. 
+## Concurrency and synchronization design
 
-**2. What usability problems did other students identify?**
+**1. Why are worker threads necessary in both applications?**
 
-- Participant 1: the cards were hard and slow to read.
-- Participant 1: the different bet amounts were hard to tell apart, and betting vs playing was confusing.
-- Participant 2: the rules could only be seen from the main menu, so there was no way to check them during a game.
-- Participant 2: it took a moment to find out how to bet.
+Accepting, connecting, reading and writing on a socket can block. On the JavaFX Application Thread they would freeze the window, so both applications run them on worker threads (virtual threads).
 
-**3. Which wireframe revisions most improved the user experience?**
+**2. How does the client prevent networking operations from blocking JavaFX?**
 
-Adding the Rules button to the game and results screens helped the most. Before it, a player who forgot the rules had to leave the game to read them. Making the cards clearer also helped (making the rank and suit larger and color coding them),  because reading the cards is something a player does every round
+Controllers only call `TcpClient.connect()` and `TcpClient.send()`. Each starts a virtual thread and returns at once. The connect thread opens the socket and stays in the read loop. Every line it reads goes to `MessageHandler`, which updates `ClientGameState` and the current controller inside `Platform.runLater()`.
 
-**4. How do the animations help users understand game events?**
+**3. How does the server manage multiple simultaneous clients?**
 
-Each animation is tied to one game event ex. cards sliding from the dealer show that the deal happened and which cards belong to which player and the dealer's cards flipping show when the dealer's hand is revealed. The same information is also shown as text to ensure no infomration is lost if the user misses an animation.
+`PokerServer` accepts connections on one virtual thread and starts a new virtual thread running a `ClientHandler` for each accepted socket. Each `ClientHandler` owns its own `GameSession` with its own dealer, deck and player, so one player's game cannot affect another's.
 
-**5. How could the interface be redesigned without changing the game rules?**
+**4. Which server objects contain shared mutable state?**
 
-The controllers only call  methods from the GameService class which means the fxml layouts, the CSS and the controllers could all be replaced.
+- `ClientRegistry`: its map and next ID are used by every `ClientHandler` thread and by `PokerServer.stop()`.
+- Each client's socket: read by its `ClientHandler` thread and closed by `PokerServer.stop()`.
+- The JavaFX controls in `ServerController`: changed only inside `Platform.runLater()`.
 
-**6. How does your architecture make the application easier to test and maintain?**
+A `GameSession` is not shared. Only its own `ClientHandler` thread uses it.
 
-Each part of the code has one job, so change is independent and stays in one place.
+**5. What thread-safety strategy was used for the client registry?**
+
+Every `ClientRegistry` method is `synchronized` and the `HashMap` is private. `add()` assigns the ID and inserts the client in one synchronized step. `getAll()` and `names()` return copies, so callers never iterate the live map. `ClientHandler.showClients()` holds the same lock while it reads the names and queues the interface update, so updates reach the interface in the order the registry changed.
+
+**6. Why would an unprotected HashMap be unsafe?**
+
+`HashMap` is not thread-safe. Two threads changing it at the same time can lose an entry or corrupt the table during a resize, and iterating while another thread changes it throws `ConcurrentModificationException`. Two threads could also read the same next ID and give two clients the same identifier.
+
+**7. How are unexpected client disconnections handled?**
+
+On the server, `readLine()` returns `null` or throws an `IOException`. The `ClientHandler` logs it, removes the client from the registry, updates the client list and ends. Other clients are not affected. On the client, the read loop ends and `MessageHandler.onDisconnected()` returns the player to the connection screen with "Connection lost.", where they can reconnect.
+
+**8. How were the TestFX tests designed to avoid dependence on unpredictable network behavior?**
+
+The tests give `ClientApp.open()` a `TcpClient` subclass whose `connect()` and `send()` only record the message, so no socket is opened. Server messages are passed straight to `MessageHandler.onMessage()`, and the tests wait for the JavaFX events to finish before checking the interface.

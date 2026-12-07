@@ -6,45 +6,44 @@ Requires JDK 25 and Maven 3.9+.
 
 Server:
 
-```bash
 mvn clean compile exec:java -Dexec.mainClass=edu.uic.cs342.server.ServerApp
-```
 
 Client (one terminal per player):
 
-```bash
 mvn compile exec:java -Dexec.mainClass=edu.uic.cs342.client.ClientApp
-```
 
 Tests:
 
-```bash
 mvn test
-```
 
 ## Communication protocol
 
 Text over TCP in UTF-8. One message per line. Fields are separated by `|`.
 
-| Client message | Meaning |
-| --- | --- |
-| `JOIN\|name` | Join with a player name. Must be the first message. |
+| Client message        | Meaning                                                                       |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `JOIN\|name`         | Join with a player name. Must be the first message.                           |
 | `BET\|ante\|pairPlus` | Place the Ante ($5 to $25) and Pair Plus ($5 to $25, or 0 for none) and deal. |
-| `PLAY` | Place the Play wager (equal to the Ante). |
-| `FOLD` | Fold the hand. |
-| `NEW_ROUND` | Start another round. |
-| `QUIT` | Disconnect. |
+| `PLAY`              | Place the Play wager (equal to the Ante).                                     |
+| `FOLD`              | Fold the hand.                                                                |
+| `NEW_ROUND`         | Start another round.                                                          |
+| `QUIT`              | Disconnect.                                                                   |
 
-| Server message | Meaning |
-| --- | --- |
-| `WELCOME\|id` | Assigned client identifier. |
-| `CARDS\|c1 c2 c3` | The player's three cards, for example `K♠ K♦ 4♣`. |
-| `STATE\|phase\|ante\|pairPlus\|play\|winnings\|message` | Game state. `phase` is `BETTING`, `DECIDING` or `RESOLVED`. `winnings` is cumulative. |
+| Server message                                                                                                       | Meaning                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `WELCOME\|id`                                                                                                       | Assigned client identifier.                                                                                            |
+| `CARDS\|c1 c2 c3`                                                                                                   | The player's three cards, for example `K♠ K♦ 4♣`.                                                                 |
+| `STATE\|phase\|ante\|pairPlus\|play\|winnings\|message`                                                                  | Game state. `phase` is `BETTING`, `DECIDING` or `RESOLVED`. `winnings` is cumulative.                        |
 | `RESULT\|dealerCards\|dealerHand\|dealerQualifies\|playerHand\|outcome\|anteResult\|playResult\|pairPlusResult\|roundTotal` | Round outcome. `outcome` is `WIN`, `LOSE`, `PUSH` or `FOLDED`. `dealerQualifies` is `true` or `false`. |
-| `ERROR\|message` | The request was malformed or not allowed. The game state does not change. |
-| `GOODBYE` | Confirms `QUIT`. The server then closes the connection. |
+| `ERROR\|message`                                                                                                    | The request was malformed or not allowed. The game state does not change.                                              |
+| `GOODBYE`                                                                                                          | Confirms `QUIT`. The server then closes the connection.                                                              |
 
-The server replies to `JOIN` with `WELCOME` and `STATE`, to `BET` with `CARDS` and `STATE`, to `PLAY` and `FOLD` with `RESULT` and `STATE`, and to `NEW_ROUND` with `STATE`.
+The server replies to:
+
+* `JOIN` with `WELCOME` and `STATE`
+* `BET` with `CARDS` and `STATE`
+* `PLAY` and `FOLD` with `RESULT` and `STATE`
+* `NEW_ROUND` with `STATE`
 
 ## UML class diagrams
 
